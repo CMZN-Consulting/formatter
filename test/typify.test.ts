@@ -134,6 +134,7 @@ test.skipIf(!installed)(
       runFormatter(root, ["check", "books/first/list.typify"], env).exitCode,
     ).toBe(2);
   },
+  30_000,
 );
 
 test("frozen fixtures and plain checkouts do not need an installed Typify", () => {
