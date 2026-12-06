@@ -15,7 +15,7 @@ const untidy = {
   "src/tool.py": "def f(a,b):\n  return a+b\n",
   "src/run.sh": "if true;then\necho  hi\nfi\n",
   "src/data.json": '{"a":1,"b":[1,2]}\n',
-  "notes.typify": "kept  as   it is\n",
+  "notes.sample": "kept  as   it is\n",
 };
 
 const tidy = {
@@ -23,7 +23,7 @@ const tidy = {
   "src/tool.py": "def f(a, b):\n    return a + b\n",
   "src/run.sh": "if true; then\n  echo hi\nfi\n",
   "src/data.json": '{ "a": 1, "b": [1, 2] }\n',
-  "notes.typify": "kept  as   it is\n",
+  "notes.sample": "kept  as   it is\n",
 };
 
 describe("the exits 0, 1 and 2", () => {

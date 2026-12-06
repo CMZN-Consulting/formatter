@@ -5,7 +5,7 @@ test("the specimen repository gives the report the definition shows", () => {
   const root = makeRepository({
     "README.md": "# Tool\n\nIt works.\n",
     "tool.py": "x=1\n",
-    "catalog.typify": "catalog\n",
+    "catalog.sample": "catalog\n",
     "bun.lock": "{}\n",
     "fixtures/case.json": '{ "a":1 }\n',
     ".formatterignore": "fixtures/\n",
@@ -16,7 +16,7 @@ test("the specimen repository gives the report the definition shows", () => {
       "formatted      2",
       "unformatted    2",
       "  .formatterignore  1",
-      "  .typify           1",
+      "  .sample           1",
       "tool-written   1",
       "ignored        1",
       "would change   1",

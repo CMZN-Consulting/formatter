@@ -80,3 +80,20 @@ describe("one process stays, so a signal reaches the work", () => {
     },
   );
 });
+
+test("a stale source used by a formatter stops writes to every selected target", async () => {
+  const root = makeRepository({ ...untidy, "rules.txt": "original" });
+  const absolute = join(root, "rules.txt");
+  const input = {
+    path: "rules.txt",
+    absolute,
+    original: Buffer.from("original"),
+  };
+  const plan = await makePlan(root, []);
+  writeFileSync(absolute, "edited");
+  const before = snapshot(root);
+  expect(() => writeChanges(plan.changes, [input])).toThrow(
+    "rules.txt: changed on disk",
+  );
+  expect(snapshot(root)).toEqual(before);
+});

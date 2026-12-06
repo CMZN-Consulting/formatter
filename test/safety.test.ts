@@ -93,10 +93,10 @@ describe("the report quotes an extension as it quotes a path", () => {
   });
 
   test("an extension without a control character is printed as it is", () => {
-    const root = makeRepository({ "a.typify": "kept\n", "b.conf": "kept\n" });
+    const root = makeRepository({ "a.sample": "kept\n", "b.conf": "kept\n" });
     const run = runFormatter(root, ["check"]);
     expect(run.stdout).toBe(
-      "unformatted    2\n  .conf    1\n  .typify  1\nwould change   0\n",
+      "unformatted    2\n  .conf    1\n  .sample  1\nwould change   0\n",
     );
   });
 });

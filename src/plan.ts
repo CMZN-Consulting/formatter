@@ -1,7 +1,8 @@
 import { lstatSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import type { Backend, Source } from "./backend.ts";
+import { join, relative, resolve, sep } from "node:path";
+import type { Backend, ProgramBinding, Source } from "./backend.ts";
 import { backends } from "./backends/index.ts";
+import { racketBackend } from "./backends/racket.ts";
 import {
   baseName,
   decodeText,
@@ -27,10 +28,13 @@ export interface PlannedFile {
   readonly backend?: string;
 }
 
-export interface Change {
+export interface InputSnapshot {
   readonly path: string;
   readonly absolute: string;
   readonly original: Uint8Array;
+}
+
+export interface Change extends InputSnapshot {
   readonly bytes: Uint8Array;
 }
 
@@ -41,6 +45,8 @@ export interface Failure {
 }
 
 export interface Plan {
+  readonly backends: readonly Backend[];
+  readonly inputs: readonly InputSnapshot[];
   readonly root: string;
   readonly files: readonly PlannedFile[];
   readonly changes: readonly Change[];
@@ -121,9 +127,13 @@ function readTracked(source: Source): Uint8Array {
   return readFileSync(source.absolute);
 }
 
-async function claimant(source: Source): Promise<Backend | undefined> {
-  for (const backend of backends) {
-    if (await backend.claims(source)) {
+async function claimant(
+  source: Source,
+  text: string,
+  available: readonly Backend[],
+): Promise<Backend | undefined> {
+  for (const backend of available) {
+    if (await backend.claims(source, text)) {
       return backend;
     }
   }
@@ -137,9 +147,83 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   );
 }
 
+export interface TypifyProgram {
+  readonly declarations: string;
+  readonly language: string;
+  readonly program: string;
+}
+
+function configureBackends(
+  cwd: string,
+  root: string,
+  entries: readonly Entry[],
+  ignored: ReadonlySet<string>,
+  programs: readonly TypifyProgram[],
+  racketPrinterPath?: string,
+) {
+  const bindings = new Map<string, ProgramBinding>();
+  const snapshots = new Map<string, InputSnapshot>();
+  let available = backends;
+  if (!programs.length && !racketPrinterPath)
+    return { bindings, snapshots, available };
+  const byKey = new Map(entries.map((entry) => [entry.key, entry]));
+  const directories = new Set<string>();
+
+  function tracked(path: string): string {
+    const name = relative(root, resolve(cwd, path)).split(sep).join("/");
+    const key = Buffer.from(name).toString("latin1");
+    const entry = byKey.get(key);
+    if (!entry || entry.unmerged || isLink(entry.mode) || ignored.has(key)) {
+      throw new SetError(
+        `${path}: the option needs a tracked, unignored regular file with a resolved index entry`,
+      );
+    }
+    return name;
+  }
+
+  function snapshot(path: string): InputSnapshot {
+    const known = snapshots.get(path);
+    if (known) return known;
+    checkDirectories(root, path, directories);
+    const absolute = join(root, path);
+    const input = { path, absolute, original: readTracked({ path, absolute }) };
+    snapshots.set(path, input);
+    return input;
+  }
+
+  for (const input of programs) {
+    const program = tracked(input.program);
+    const declarations = tracked(input.declarations);
+    if (
+      !program.endsWith(".typify") ||
+      program === declarations ||
+      bindings.has(program)
+    ) {
+      throw new SetError(
+        `${program}: specify a .typify program once with a separate declarations file`,
+      );
+    }
+    const original = snapshot(declarations);
+    bindings.set(program, {
+      language: input.language,
+      declarations: { path: declarations, bytes: original.original },
+    });
+  }
+  if (racketPrinterPath) {
+    const printer = snapshot(tracked(racketPrinterPath));
+    available = [
+      ...backends,
+      racketBackend(root, printer.absolute, printer.original),
+    ];
+  }
+  return { bindings, snapshots, available };
+}
+
 export async function makePlan(
   cwd: string,
   paths: readonly string[],
+  programs: readonly TypifyProgram[] = [],
+  racketPrinterPath?: string,
 ): Promise<Plan> {
   const root = findRoot(cwd);
   const entries = trackedEntries(root).sort((left, right) =>
@@ -164,6 +248,14 @@ export async function makePlan(
       `${names}: unmerged in the index; finish the merge and add the files first`,
     );
   }
+  const { bindings, snapshots, available } = configureBackends(
+    cwd,
+    root,
+    entries,
+    ignored,
+    programs,
+    racketPrinterPath,
+  );
   const verified = new Set<string>();
   const files: PlannedFile[] = [];
   const changes: Change[] = [];
@@ -192,14 +284,19 @@ export async function makePlan(
       );
     }
     checkDirectories(root, text, verified);
-    const source: Source = { path: text, absolute: join(root, text) };
-    const bytes = readTracked(source);
+    const program = bindings.get(text);
+    const source: Source = {
+      path: text,
+      absolute: join(root, text),
+      ...(program && { program }),
+    };
+    const bytes = snapshots.get(text)?.original ?? readTracked(source);
     const content = decodeText(bytes);
     if (content === undefined) {
       files.push({ path: text, className: "binary" });
       continue;
     }
-    const backend = await claimant(source);
+    const backend = await claimant(source, content, available);
     if (backend === undefined) {
       files.push({ path: text, className: "unformatted" });
       continue;
@@ -236,5 +333,12 @@ export async function makePlan(
       });
     }
   }
-  return { root, files, changes, failures };
+  return {
+    root,
+    files,
+    changes,
+    failures,
+    backends: available,
+    inputs: [...snapshots.values()],
+  };
 }

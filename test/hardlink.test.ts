@@ -45,14 +45,14 @@ describe("a hard link is never written through", () => {
     const root = makeRepository({
       ".formatterignore": "fixtures/\n",
       "fixtures/case.json": '{"a":1}\n',
-      "notes.typify": "kept  as   it is\n",
+      "notes.sample": "kept  as   it is\n",
       "keep.md": "- tidy\n",
     });
     linkSync(
       join(root, "fixtures/case.json"),
       join(root, "fixtures/copy.json"),
     );
-    linkSync(join(root, "notes.typify"), join(root, "other.typify"));
+    linkSync(join(root, "notes.sample"), join(root, "other.sample"));
     git(root, ["add", "-A"]);
     const run = runFormatter(root, ["check"]);
     expect(run.exitCode).toBe(0);

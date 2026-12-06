@@ -1,5 +1,6 @@
 import { print } from "sh-syntax";
 import shSyntax from "sh-syntax/package.json" with { type: "json" };
+import { baseName } from "../classes.ts";
 import type { Backend } from "../backend.ts";
 
 function refuseCarriageReturn(text: string): void {
@@ -15,8 +16,13 @@ function refuseCarriageReturn(text: string): void {
 export const shellBackend: Backend = {
   name: "shell",
   version: shSyntax.version,
-  async claims(source) {
-    return source.path.endsWith(".sh") || source.path.endsWith(".bash");
+  async claims(source, text = "") {
+    if (source.path.endsWith(".sh") || source.path.endsWith(".bash"))
+      return true;
+    if (baseName(source.path).includes(".")) return false;
+    return /^#![ \t]*(?:(?:\/usr)?\/bin\/|\/usr\/bin\/env[ \t]+(?:-S[ \t]+)?)(?:sh|bash)(?:[ \t\r\n]|$)/.test(
+      text,
+    );
   },
   async format(text, source) {
     refuseCarriageReturn(text);

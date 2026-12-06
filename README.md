@@ -4,7 +4,7 @@ This tool rewrites the files of a git repository so that their layout follows on
 
 ## What it does to a file
 
-The meaning of a file stays the same; only its layout changes. Three examples follow, each a file as someone typed it and the same file after `formatter write`.
+The formatter changes source layout. Three examples follow, each a file as someone typed it and the same file after `formatter write`.
 
 A JSON file, `settings.json`, before:
 
@@ -66,13 +66,14 @@ else
 fi
 ```
 
-The style is not chosen here. Each kind of file is handed to a well-known tool that formats it, and that tool runs with its own default settings:
+Each built-in backend uses its tool’s default style.
 
-| Files                                                                  | Tool                                                  |
-| ---------------------------------------------------------------------- | ----------------------------------------------------- |
-| Markdown, JSON, YAML, JavaScript, TypeScript, CSS, HTML and the others | [Prettier](https://prettier.io) 3.10.1                |
-| Python (`.py`)                                                         | [Ruff](https://docs.astral.sh/ruff/) 0.17.6           |
-| Shell scripts (`.sh`, `.bash`)                                         | [sh-syntax](https://github.com/un-ts/sh-syntax) 0.8.7 |
+| Files                                                                  | Tool                                                      |
+| ---------------------------------------------------------------------- | --------------------------------------------------------- |
+| Markdown, JSON, YAML, JavaScript, TypeScript, CSS, HTML and the others | [Prettier](https://prettier.io) 3.10.1                    |
+| Python (`.py`)                                                         | [Ruff](https://docs.astral.sh/ruff/) 0.17.6               |
+| Shell scripts (`.sh`, `.bash` and extensionless sh or bash scripts)    | [sh-syntax](https://github.com/un-ts/sh-syntax) 0.8.7     |
+| Typify declarations and programs (`.typify`)                           | [Typify](https://github.com/CMZN-Consulting/typify) 1.0.1 |
 
 Settings files in your repository, such as a `.prettierrc`, an `.editorconfig` or a `ruff.toml`, change nothing. One style for every repository is the point.
 
@@ -82,7 +83,7 @@ Take a small repository with six files:
 
 - `README.md`, already in the style;
 - `tool.py`, a Python file that is not;
-- `catalog.typify`, a kind of file that none of the three tools knows;
+- `catalog.sample`, a kind of file with an unsupported extension;
 - `bun.lock`, which a package manager writes;
 - `fixtures/case.json`, test data that must keep its exact bytes;
 - `.formatterignore`, holding the one line `fixtures/`.
@@ -94,7 +95,7 @@ $ formatter check
 formatted      2
 unformatted    2
   .formatterignore  1
-  .typify           1
+  .sample           1
 tool-written   1
 ignored        1
 would change   1
@@ -105,7 +106,7 @@ $ echo $?
 
 Each file lands in one group, called its class:
 
-- **formatted**: one of the three tools formats it. Here `README.md` and `tool.py`.
+- **formatted**: one of the tools formats it. Here `README.md` and `tool.py`.
 - **unformatted**: no tool formats it yet. The report counts these by file extension, so nothing is passed over in silence.
 - **tool-written**: a program writes it and rewrites it, so it is left alone. Here `bun.lock`.
 - **ignored**: named in `.formatterignore`. Here `fixtures/case.json`.
@@ -116,7 +117,7 @@ The last lines list the files whose layout would change. The exit status is 1 be
 
 ## Use it in a repository
 
-A repository that uses the formatter adds three things and keeps no other formatting setup.
+A repository enables the shared commands in three steps.
 
 1. These lines in its `package.json`. A repository without a `package.json` gets exactly this file. Run `bun install` afterwards so that Bun writes the lockfile.
 
@@ -128,7 +129,7 @@ A repository that uses the formatter adds three things and keeps no other format
        "format:check": "formatter check"
      },
      "devDependencies": {
-       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.1.0"
+       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.2.0"
      }
    }
    ```
@@ -149,13 +150,46 @@ A repository that uses the formatter adds three things and keeps no other format
    - run: bun run format:check
    ```
 
-The commit that adopts the formatter also removes the repository's own formatter settings, plugins, scripts and CI steps, and carries the reformatted files.
+The adoption commit replaces the previous entry points and includes any formatting changes.
+
+## Formatting Typify
+
+The formatter delegates selected `.typify` files to the `fmt` command of Typify 1.0.1. Install that executable on `PATH` or set `FORMATTER_TYPIFY` to an absolute executable path. The formatter checks its version only when it reaches a selected Typify file. The 1.0.1 gate accepts the tagged CLI and its source wrapper. Repositories containing only other languages or ignored Typify fixtures need only the ordinary Bun install. The formatter repository runs its own launcher directly for both its local scripts and CI. A clean Typify source checkout can build and run its language implementation independently of Bun.
+
+A declaration file needs only its path. A program also needs the declaration file and the name of its language. Supply one binding per program, including the paths in the binding relative to your working directory. For example, from a repository root:
+
+```sh
+formatter check --typify-program schema.typify Catalog books.typify
+formatter write --typify-program schema.typify Catalog books.typify books.typify
+```
+
+The first command checks the whole repository. The final path in the second selects only the program for writing. The binding itself selects no files. Both files in a binding must be tracked and outside `.formatterignore`. A program's repository-relative path is passed to the native reader so its language can validate file templates. Unbound `.typify` files are read as declarations. `write` publishes the resulting bytes only after all selected files pass.
+
+To use the tagged source before a native binary is available, install Racket, check out [Typify v1.0.1](https://github.com/CMZN-Consulting/typify/tree/v1.0.1), and put this in an executable named `typify` on your `PATH`, replacing the path with your checkout:
+
+```sh
+#!/bin/sh
+exec racket /absolute/path/to/typify/src/main.rkt "$@"
+```
+
+Contributors can run the native compatibility fixture in this repository with `FORMATTER_TEST_TYPIFY=/absolute/path/to/typify bun test test/typify.test.ts`. It checks declaration formatting, path-bound programs, idempotency, and rejection of a program used as a declaration.
+
+## Checking Racket source with a project printer
+
+A repository that owns a Racket pretty-printer can use it in the same check and write commands:
+
+```sh
+formatter check --racket-printer scripts/format.rkt
+formatter write --racket-printer scripts/format.rkt
+```
+
+The option selects a trusted, tracked Racket module in that repository. The module receives one source file on standard input through `racket MODULE --stdin REPOSITORY_RELATIVE_SOURCE` from the repository root and must emit the canonical UTF-8 bytes on standard output. The shared formatter selects tracked files, applies exclusions, compares each output with the source and performs the writes. With this option the JSON report identifies the printer by its source digest. Typify uses this to keep its Racket source printer and its language’s native formatting rules available from a single repository command.
 
 ## Reference
 
 ```text
-formatter check [--json] [PATH ...]
-formatter write [--json] [PATH ...]
+formatter check [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+formatter write [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
 ```
 
 It needs [Bun](https://bun.sh), git and a POSIX `sh`. The command is a small shell file, `bin/formatter`, that finds its own place through any links and then replaces itself, by `exec`, with one Bun process that is started with `--no-env-file` and an empty configuration file. No code of the formatter runs in a process that read the repository's `bunfig.toml`, so the repository's own Bun settings change nothing. The same files give the same report and the same bytes on Linux, where this was measured; other platforms are not measured yet.
@@ -178,7 +212,7 @@ The exit status is what the work decided. A report that cannot be printed does n
 2. `ignored`: matched by `.formatterignore` at the top of the repository. The file counts only when git tracks it; one that stands there untracked stops the command.
 3. `tool-written`: the file's name is one of `bun.lock`, `bun.lockb`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`, `flake.lock` or `lake-manifest.json`.
 4. `binary`: a zero byte within the first 8,000 bytes, or bytes that are not valid UTF-8.
-5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh` and `.bash`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word.
+5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. Typify takes `.typify`. When explicitly selected, the project’s Racket printer takes `.rkt` files.
 6. `unformatted`: every other file.
 
 **The report.** One line for each class that has files, with its count. Under `unformatted`, one line per extension (`(none)` for a name without a dot). Then `would change` (or `changed` after a successful `write`) with its count and the paths. Then, if a tool failed, `failed` with each path, the tool and the first line of its message. Paths are written from the top of the repository and sorted by their bytes. A path or an extension that holds a line break or another control character is printed in double quotes, as JSON would write it.
@@ -189,7 +223,7 @@ With `--json` the report is one JSON object:
 | ------------- | ---------------------------------------------------------- |
 | `root`        | the top of the repository, as an absolute path             |
 | `version`     | this formatter's version                                   |
-| `backends`    | each tool's name and its exact version                     |
+| `backends`    | each tool and its version or selected printer digest       |
 | `classes`     | each of the six classes and its count, zero included       |
 | `unformatted` | each extension and its count                               |
 | `changed`     | the paths that would change, or changed                    |

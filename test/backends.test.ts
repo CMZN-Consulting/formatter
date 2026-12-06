@@ -53,11 +53,12 @@ describe("each backend formats its fixture", () => {
 });
 
 describe("the backends", () => {
-  test("come in the order prettier, ruff, shell", () => {
+  test("come in the order prettier, ruff, shell, typify", () => {
     expect(backends.map((backend) => backend.name)).toEqual([
       "prettier",
       "ruff",
       "shell",
+      "typify",
     ]);
   });
 
@@ -69,6 +70,28 @@ describe("the backends", () => {
       pins["@astral-sh/ruff-wasm-nodejs"] ?? "",
     );
     expect(backendNamed("shell").version).toBe(pins["sh-syntax"] ?? "");
+  });
+
+  test("recognizes sh and bash shebangs on extensionless scripts only", async () => {
+    const backend = backendNamed("shell");
+    for (const header of [
+      "#!/bin/sh",
+      "#!/usr/bin/bash -e",
+      "#!/usr/bin/env bash",
+      "#!/usr/bin/env -S sh -e",
+    ]) {
+      expect(
+        await backend.claims(source("shell", "script"), header + "\necho ok\n"),
+      ).toBe(true);
+    }
+    for (const header of ["text", "#!/usr/bin/env zsh", "#!/bin/shadow"]) {
+      expect(
+        await backend.claims(source("shell", "script"), header + "\n"),
+      ).toBe(false);
+    }
+    expect(
+      await backend.claims(source("shell", "script.txt"), "#!/bin/sh\n"),
+    ).toBe(false);
   });
 
   test("claim names as section 4 says", async () => {
@@ -93,7 +116,7 @@ describe("the backends", () => {
     expect(await claims("tool.py")).toBe("ruff");
     expect(await claims("run.sh")).toBe("shell");
     expect(await claims("run.bash")).toBe("shell");
-    expect(await claims("catalog.typify")).toBeUndefined();
+    expect(await claims("catalog.typify")).toBe("typify");
     expect(await claims("Cargo.toml")).toBeUndefined();
     expect(await claims("main.rkt")).toBeUndefined();
     expect(await claims("Main.lean")).toBeUndefined();

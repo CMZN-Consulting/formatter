@@ -14,7 +14,7 @@ const tree = {
   "README.md": "# Tool\n\nIt works.\n",
   "tool.py": "x = 1\n",
   "run.sh": "echo hi\n",
-  "catalog.typify": "catalog\n",
+  "catalog.sample": "catalog\n",
   LICENSE: "Some licence.\n",
   ".formatterignore": "fixtures/\n",
   "fixtures/case.json": '{ "a":1 }\n',
@@ -29,7 +29,7 @@ const expected: Readonly<Record<string, ClassName>> = {
   "README.md": "formatted",
   "tool.py": "formatted",
   "run.sh": "formatted",
-  "catalog.typify": "unformatted",
+  "catalog.sample": "unformatted",
   LICENSE: "unformatted",
   ".formatterignore": "unformatted",
   "fixtures/case.json": "ignored",
@@ -127,7 +127,7 @@ describe("every tracked file lands in exactly one class", () => {
     expect(report.unformatted).toEqual({
       "(none)": 1,
       ".formatterignore": 1,
-      ".typify": 1,
+      ".sample": 1,
     });
   });
 
@@ -139,7 +139,7 @@ describe("every tracked file lands in exactly one class", () => {
         "unformatted    3",
         "  (none)            1",
         "  .formatterignore  1",
-        "  .typify           1",
+        "  .sample           1",
         "tool-written   2",
         "binary         2",
         "ignored        1",

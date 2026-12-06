@@ -1,5 +1,4 @@
 import formatterPackage from "../package.json" with { type: "json" };
-import { backends } from "./backends/index.ts";
 import {
   classNames,
   compareBytes,
@@ -47,7 +46,7 @@ export function makeReport(plan: Plan): Report {
     root: plan.root,
     version: formatterPackage.version,
     backends: Object.fromEntries(
-      backends.map((backend) => [backend.name, backend.version]),
+      plan.backends.map((backend) => [backend.name, backend.version]),
     ),
     classes,
     unformatted,

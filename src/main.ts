@@ -1,17 +1,19 @@
 import { SetError } from "./git.ts";
 import { emit } from "./output.ts";
-import { makePlan } from "./plan.ts";
+import { makePlan, type TypifyProgram } from "./plan.ts";
 import { makeReport, renderJson, renderText } from "./report.ts";
 import { writeChanges } from "./write.ts";
 
-const usage = `usage: formatter check [--json] [PATH ...]
-       formatter write [--json] [PATH ...]
+const usage = `usage: formatter check [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+       formatter write [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
 `;
 
 interface Command {
   readonly mode: "check" | "write";
   readonly json: boolean;
   readonly paths: readonly string[];
+  readonly programs: readonly TypifyProgram[];
+  readonly racketPrinter: string | undefined;
 }
 
 function parse(args: readonly string[]): Command | undefined {
@@ -21,19 +23,33 @@ function parse(args: readonly string[]): Command | undefined {
   }
   let json = false;
   let options = true;
+  let racketPrinter: string | undefined;
   const paths: string[] = [];
-  for (const arg of rest) {
+  const programs: TypifyProgram[] = [];
+  const tokens = rest[Symbol.iterator]();
+  for (const arg of tokens) {
     if (options && arg === "--") {
       options = false;
     } else if (options && arg === "--json") {
       json = true;
+    } else if (options && arg === "--racket-printer") {
+      const module = tokens.next().value;
+      if (!module || module.startsWith("--") || racketPrinter !== undefined)
+        return undefined;
+      racketPrinter = module;
+    } else if (options && arg === "--typify-program") {
+      const declarations = tokens.next().value;
+      const language = tokens.next().value;
+      const program = tokens.next().value;
+      if (!declarations || !language || !program) return undefined;
+      programs.push({ declarations, language, program });
     } else if (options && arg.startsWith("-")) {
       return undefined;
     } else {
       paths.push(arg);
     }
   }
-  return { mode, json, paths };
+  return { mode, json, paths, programs, racketPrinter };
 }
 
 async function main(args: readonly string[]): Promise<number> {
@@ -42,11 +58,16 @@ async function main(args: readonly string[]): Promise<number> {
     emit(2, usage);
     return 2;
   }
-  const plan = await makePlan(process.cwd(), command.paths);
+  const plan = await makePlan(
+    process.cwd(),
+    command.paths,
+    command.programs,
+    command.racketPrinter,
+  );
   const failed = plan.failures.length > 0;
   let label = "would change";
   if (command.mode === "write" && !failed) {
-    writeChanges(plan.changes);
+    writeChanges(plan.changes, plan.inputs);
     label = "changed";
   }
   const report = makeReport(plan);
