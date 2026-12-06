@@ -15,7 +15,7 @@ const pairs = [
 
 function backendNamed(name: string): Backend {
   const backend = backends.find((candidate) => candidate.name === name);
-  if (backend === undefined) {
+  if (backend === undefined || !("format" in backend)) {
     throw new Error(`no backend ${name}`);
   }
   return backend;
@@ -53,12 +53,13 @@ describe("each backend formats its fixture", () => {
 });
 
 describe("the backends", () => {
-  test("come in the order prettier, ruff, shell, typify", () => {
+  test("come in the order prettier, ruff, shell, typify, zig", () => {
     expect(backends.map((backend) => backend.name)).toEqual([
       "prettier",
       "ruff",
       "shell",
       "typify",
+      "zig",
     ]);
   });
 

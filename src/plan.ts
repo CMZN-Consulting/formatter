@@ -1,6 +1,6 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
-import type { Backend, ProgramBinding, Source } from "./backend.ts";
+import type { FormatterBackend, ProgramBinding, Source } from "./backend.ts";
 import { backends } from "./backends/index.ts";
 import { racketBackend } from "./backends/racket.ts";
 import { websiteBackend } from "./backends/website.ts";
@@ -46,7 +46,7 @@ export interface Failure {
 }
 
 export interface Plan {
-  readonly backends: readonly Backend[];
+  readonly backends: readonly FormatterBackend[];
   readonly inputs: readonly InputSnapshot[];
   readonly root: string;
   readonly files: readonly PlannedFile[];
@@ -130,11 +130,14 @@ function readTracked(source: Source): Uint8Array {
 
 async function claimant(
   source: Source,
-  text: string,
-  available: readonly Backend[],
-): Promise<Backend | undefined> {
+  text: string | undefined,
+  available: readonly FormatterBackend[],
+): Promise<FormatterBackend | undefined> {
   for (const backend of available) {
-    if (await backend.claims(source, text)) {
+    if (
+      (text !== undefined || "formatBytes" in backend) &&
+      (await backend.claims(source, text))
+    ) {
       return backend;
     }
   }
@@ -305,13 +308,12 @@ export async function makePlan(
     };
     const bytes = snapshots.get(text)?.original ?? readTracked(source);
     const content = decodeText(bytes);
-    if (content === undefined) {
-      files.push({ path: text, className: "binary" });
-      continue;
-    }
     const backend = await claimant(source, content, available);
     if (backend === undefined) {
-      files.push({ path: text, className: "unformatted" });
+      files.push({
+        path: text,
+        className: content === undefined ? "binary" : "unformatted",
+      });
       continue;
     }
     files.push({
@@ -325,9 +327,14 @@ export async function makePlan(
         `${text}: has ${links} hard links on disk, and a write would change every name of the file`,
       );
     }
-    let formatted: string;
+    let output: Uint8Array;
     try {
-      formatted = await backend.format(content, source);
+      if ("formatBytes" in backend) {
+        output = await backend.formatBytes(bytes, source);
+      } else {
+        // The claimant only admits a text printer when decoding succeeded.
+        output = encoder.encode(await backend.format(content!, source));
+      }
     } catch (error) {
       failures.push({
         path: text,
@@ -336,7 +343,6 @@ export async function makePlan(
       });
       continue;
     }
-    const output = encoder.encode(formatted);
     if (!sameBytes(output, bytes)) {
       changes.push({
         path: text,

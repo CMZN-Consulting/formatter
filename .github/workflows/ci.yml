@@ -22,5 +22,12 @@ jobs:
       - name: Install pinned website profile fixtures
         working-directory: test/fixtures/website
         run: bun install --frozen-lockfile
+      - name: Install Zig for native source-formatting tests
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSLo zig.tar.xz https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
+          echo "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026  zig.tar.xz" | sha256sum --check --strict
+          tar -xJf zig.tar.xz
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.17.0" >> "$GITHUB_PATH"
       - run: bun test
       - run: bun run format:check

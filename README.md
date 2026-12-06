@@ -74,6 +74,7 @@ Each built-in backend uses its tool’s default style.
 | Python (`.py`)                                                         | [Ruff](https://docs.astral.sh/ruff/) 0.17.6               |
 | Shell scripts (`.sh`, `.bash` and extensionless sh or bash scripts)    | [sh-syntax](https://github.com/un-ts/sh-syntax) 0.8.7     |
 | Typify declarations and programs (`.typify`)                           | [Typify](https://github.com/CMZN-Consulting/typify) 1.0.1 |
+| Zig source (`.zig`) and Zig Object Notation (`.zon`)                   | Zig 0.17.0 (`zig fmt`)                                    |
 
 Settings files in your repository, such as a `.prettierrc`, an `.editorconfig` or a `ruff.toml`, change nothing. One style for every repository is the point.
 
@@ -236,8 +237,8 @@ The exit status is what the work decided. A report that cannot be printed does n
 1. `link`: git records a symbolic link or a submodule. It is never followed.
 2. `ignored`: matched by `.formatterignore` at the top of the repository. The file counts only when git tracks it; one that stands there untracked stops the command.
 3. `tool-written`: the file's name is one of `bun.lock`, `bun.lockb`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`, `flake.lock` or `lake-manifest.json`.
-4. `binary`: a zero byte within the first 8,000 bytes, or bytes that are not valid UTF-8.
-5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. The formatter also refuses a change to the bytes of a Bash array subscript. Bash can use spaces and punctuation as part of an associative key. Quote these keys, for example `["local-base"]`. For an indexed array, an expression such as `[i + 1]` already has the printer’s arithmetic spacing. Typify takes `.typify`. When explicitly selected, the project’s Racket printer takes `.rkt` files.
+4. `binary`: except in Zig or ZON source handled by its native byte reader, a zero byte within the first 8,000 bytes, or bytes that are not valid UTF-8.
+5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. The formatter also refuses a change to the bytes of a Bash array subscript. Bash can use spaces and punctuation as part of an associative key. Quote these keys, for example `["local-base"]`. For an indexed array, an expression such as `[i + 1]` already has the printer’s arithmetic spacing. Typify takes `.typify`. Zig takes `.zig` and `.zon`. Put Zig 0.17.0 on `PATH` for repositories containing these files. Its native formatter receives the original bytes on standard input, with `--zon` for ZON files. When explicitly selected, the project’s Racket printer takes `.rkt` files.
 6. `unformatted`: every other file.
 
 **The report.** One line for each class that has files, with its count. Under `unformatted`, one line per extension (`(none)` for a name without a dot). Then `would change` (or `changed` after a successful `write`) with its count and the paths. Then, if a tool failed, `failed` with each path, the tool and the first line of its message. Paths are written from the top of the repository and sorted by their bytes. A path or an extension that holds a line break or another control character is printed in double quotes, as JSON would write it.
@@ -271,4 +272,4 @@ When the files cannot be listed or read safely, the command prints the reason on
 Formatter is distributed under the [MIT license](LICENSE). Bun installs Prettier,
 sh-syntax, and Ruff WASM as separate packages, each with its own license and
 upstream notices. The Typify backend invokes a separately installed Typify
-executable. Its binary distribution includes its runtime notices.
+executable. Its binary distribution includes its runtime notices. The Zig backend uses the operator’s separately installed Zig compiler.
