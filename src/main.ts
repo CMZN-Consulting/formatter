@@ -4,13 +4,14 @@ import { makePlan, type TypifyProgram } from "./plan.ts";
 import { makeReport, renderJson, renderText } from "./report.ts";
 import { writeChanges } from "./write.ts";
 
-const usage = `usage: formatter check [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
-       formatter write [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+const usage = `usage: formatter check [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+       formatter write [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
 `;
 
 interface Command {
   readonly mode: "check" | "write";
   readonly json: boolean;
+  readonly website: boolean;
   readonly paths: readonly string[];
   readonly programs: readonly TypifyProgram[];
   readonly racketPrinter: string | undefined;
@@ -22,6 +23,7 @@ function parse(args: readonly string[]): Command | undefined {
     return undefined;
   }
   let json = false;
+  let website = false;
   let options = true;
   let racketPrinter: string | undefined;
   const paths: string[] = [];
@@ -32,6 +34,9 @@ function parse(args: readonly string[]): Command | undefined {
       options = false;
     } else if (options && arg === "--json") {
       json = true;
+    } else if (options && arg === "--profile") {
+      if (website || tokens.next().value !== "website") return undefined;
+      website = true;
     } else if (options && arg === "--racket-printer") {
       const module = tokens.next().value;
       if (!module || module.startsWith("--") || racketPrinter !== undefined)
@@ -49,7 +54,8 @@ function parse(args: readonly string[]): Command | undefined {
       paths.push(arg);
     }
   }
-  return { mode, json, paths, programs, racketPrinter };
+  if (website && (racketPrinter || programs.length)) return undefined;
+  return { mode, json, website, paths, programs, racketPrinter };
 }
 
 async function main(args: readonly string[]): Promise<number> {
@@ -63,6 +69,7 @@ async function main(args: readonly string[]): Promise<number> {
     command.paths,
     command.programs,
     command.racketPrinter,
+    command.website,
   );
   const failed = plan.failures.length > 0;
   let label = "would change";

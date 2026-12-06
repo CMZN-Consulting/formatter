@@ -3,6 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { Backend, ProgramBinding, Source } from "./backend.ts";
 import { backends } from "./backends/index.ts";
 import { racketBackend } from "./backends/racket.ts";
+import { websiteBackend } from "./backends/website.ts";
 import {
   baseName,
   decodeText,
@@ -160,11 +161,12 @@ function configureBackends(
   ignored: ReadonlySet<string>,
   programs: readonly TypifyProgram[],
   racketPrinterPath?: string,
+  website = false,
 ) {
   const bindings = new Map<string, ProgramBinding>();
   const snapshots = new Map<string, InputSnapshot>();
   let available = backends;
-  if (!programs.length && !racketPrinterPath)
+  if (!programs.length && !racketPrinterPath && !website)
     return { bindings, snapshots, available };
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
   const directories = new Set<string>();
@@ -189,6 +191,15 @@ function configureBackends(
     const input = { path, absolute, original: readTracked({ path, absolute }) };
     snapshots.set(path, input);
     return input;
+  }
+
+  if (website) {
+    const stylesheet = snapshot(tracked(join(root, "src/App.css")));
+    return {
+      bindings,
+      snapshots,
+      available: [websiteBackend(root, stylesheet.absolute)],
+    };
   }
 
   for (const input of programs) {
@@ -224,6 +235,7 @@ export async function makePlan(
   paths: readonly string[],
   programs: readonly TypifyProgram[] = [],
   racketPrinterPath?: string,
+  website = false,
 ): Promise<Plan> {
   const root = findRoot(cwd);
   const entries = trackedEntries(root).sort((left, right) =>
@@ -255,6 +267,7 @@ export async function makePlan(
     ignored,
     programs,
     racketPrinterPath,
+    website,
   );
   const verified = new Set<string>();
   const files: PlannedFile[] = [];

@@ -152,6 +152,31 @@ A repository enables the shared commands in three steps.
 
 The adoption commit replaces the previous entry points and includes any formatting changes.
 
+## Website profile
+
+Sites that use Solid and Tailwind can select the shared website style for their
+tracked `src/` files.
+
+```sh
+formatter check --profile website src
+formatter write --profile website src
+```
+
+Install Prettier 3.10.2, `@trivago/prettier-plugin-sort-imports` 6.0.3 and
+`prettier-plugin-tailwindcss` 0.8.1 as exact development dependencies of the
+site. The site owns these three packages, their lockfile entries and their
+upstream license notices. A normal installation of the shared formatter
+requires none of the website plugins.
+
+The profile uses single quotes, a width of 100 columns, semicolons and
+trailing commas. It orders Solid imports, Solid ecosystem imports, other
+packages and relative imports, sorts named specifiers, then orders Tailwind
+classes using the site's tracked `src/App.css`. The two plugin paths and
+their order are fixed. The profile reads its stylesheet from the repository
+root even when invoked in a subdirectory. Repository Prettier configuration
+does not participate. Use this profile on sites whose installed dependencies
+and Tailwind stylesheet you trust.
+
 ## Formatting Typify
 
 The formatter delegates selected `.typify` files to the `fmt` command of Typify 1.0.1. Install that executable on `PATH` or set `FORMATTER_TYPIFY` to an absolute executable path. The formatter checks its version only when it reaches a selected Typify file. The 1.0.1 gate accepts the tagged CLI and its source wrapper. Repositories containing only other languages or ignored Typify fixtures need only the ordinary Bun install. The formatter repository runs its own launcher directly for both its local scripts and CI. A clean Typify source checkout can build and run its language implementation independently of Bun.
