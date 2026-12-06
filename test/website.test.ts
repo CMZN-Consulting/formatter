@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { existsSync, symlinkSync } from "node:fs";
-import { join } from "node:path";
-import { makeRepository, read, runFormatter } from "./scratch.ts";
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { makeRepository, read, runCommand, runFormatter } from "./scratch.ts";
 
 const tools = join(import.meta.dir, "fixtures/website/node_modules");
 const profile = ["--profile", "website"];
@@ -53,5 +53,41 @@ test.skipIf(!existsSync(tools))(
     expect(read(root, "src/deep/probe.tsx")).toBe(expected);
     expect(read(root, "outside.ts")).toBe("const outside=1");
     expect(runFormatter(cwd, ["check", ...args]).exitCode).toBe(0);
+  },
+);
+
+test.skipIf(!existsSync(tools))(
+  "Prettier editors can use the same published website profile",
+  () => {
+    const root = repository();
+    const packages = [
+      "prettier",
+      "@trivago/prettier-plugin-sort-imports",
+      "prettier-plugin-tailwindcss",
+      "tailwindcss",
+    ];
+    for (const name of packages) {
+      const link = join(root, "node_modules", name);
+      mkdirSync(dirname(link), { recursive: true });
+      symlinkSync(join(tools, name), link, "dir");
+    }
+    mkdirSync(join(root, "node_modules/@cmzn-consulting"), { recursive: true });
+    symlinkSync(
+      resolve(import.meta.dir, ".."),
+      join(root, "node_modules/@cmzn-consulting/formatter"),
+      "dir",
+    );
+    writeFileSync(
+      join(root, ".prettierrc"),
+      '"@cmzn-consulting/formatter/profiles/website.json"\n',
+    );
+    const native = runCommand(
+      [process.execPath, join(tools, "prettier/bin/prettier.cjs")],
+      root,
+      ["--write", "src/deep/probe.tsx"],
+    );
+    expect(native.stderr).toBe("");
+    expect(native.exitCode).toBe(0);
+    expect(read(root, "src/deep/probe.tsx")).toBe(expected);
   },
 );

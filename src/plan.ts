@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { FormatterBackend, ProgramBinding, Source } from "./backend.ts";
 import { backends } from "./backends/index.ts";
 import { racketBackend } from "./backends/racket.ts";
-import { websiteBackend } from "./backends/website.ts";
+import { websiteBackend, websiteStylesheet } from "./backends/website.ts";
 import {
   baseName,
   decodeText,
@@ -197,7 +197,7 @@ function configureBackends(
   }
 
   if (website) {
-    const stylesheet = snapshot(tracked(join(root, "src/App.css")));
+    const stylesheet = snapshot(tracked(join(root, websiteStylesheet)));
     return {
       bindings,
       snapshots,

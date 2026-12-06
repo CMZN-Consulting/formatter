@@ -3,6 +3,9 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import type * as Prettier from "prettier";
 import type { Backend } from "../backend.ts";
+import style from "../../profiles/website.json" with { type: "json" };
+
+export const websiteStylesheet = style.tailwindStylesheet;
 
 const prettierVersion = "3.10.2";
 const importSorter = "@trivago/prettier-plugin-sort-imports";
@@ -33,25 +36,19 @@ export function websiteBackend(root: string, stylesheet: string): Backend {
   const prettier = require(
     sitePackage("prettier", prettierVersion),
   ) as typeof Prettier;
-  const plugins = [
-    sitePackage(importSorter, "6.0.3"),
-    sitePackage(tailwindSorter, "0.8.1"),
-  ];
+  const pluginVersions: Record<string, string> = {
+    [importSorter]: "6.0.3",
+    [tailwindSorter]: "0.8.1",
+  };
+  const plugins = style.plugins.map((name) => {
+    const version = pluginVersions[name];
+    if (!version) throw new Error(`unrecognized website plugin ${name}`);
+    return sitePackage(name, version);
+  });
   const options = {
-    semi: true,
-    singleQuote: true,
-    trailingComma: "all" as const,
-    printWidth: 100,
-    importOrder: [
-      "^solid-js(.*)$",
-      "^@solidjs/(.*)$",
-      "<THIRD_PARTY_MODULES>",
-      "^[./]",
-    ],
-    importOrderSeparation: false,
-    importOrderSortSpecifiers: true,
-    tailwindStylesheet: stylesheet,
+    ...(style as Prettier.Options),
     plugins,
+    tailwindStylesheet: stylesheet,
   };
   return {
     name: "prettier-website",

@@ -178,6 +178,14 @@ root even when invoked in a subdirectory. Repository Prettier configuration
 does not participate. Use this profile on sites whose installed dependencies
 and Tailwind stylesheet you trust.
 
+Editors using Prettier can read the same settings. In the site's
+`.prettierrc`, use this JSON string to refer to the profile shipped by the
+installed formatter:
+
+```json
+"@cmzn-consulting/formatter/profiles/website.json"
+```
+
 ## Formatting Typify
 
 The formatter delegates selected `.typify` files to the `fmt` command of Typify 1.0.1. Install that executable on `PATH` or set `FORMATTER_TYPIFY` to an absolute executable path. The formatter checks its version only when it reaches a selected Typify file. The 1.0.1 gate accepts the tagged CLI and its source wrapper. Repositories containing only other languages or ignored Typify fixtures need only the ordinary Bun install. The formatter repository runs its own launcher directly for both its local scripts and CI. A clean Typify source checkout can build and run its language implementation independently of Bun.
