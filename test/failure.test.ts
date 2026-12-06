@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { shellBackend } from "../src/backends/shell.ts";
 import { makeRepository, runFormatter, snapshot } from "./scratch.ts";
 
 const files = {
@@ -76,5 +77,55 @@ describe("a syntax error in one file stops every write", () => {
       );
       expect(snapshot(root)).toEqual(before);
     }
+  });
+});
+
+describe("shell array keys survive formatting", () => {
+  const file = { path: "run.bash", absolute: "run.bash" };
+  function runBash(text: string): string {
+    const result = Bun.spawnSync(["bash", "--noprofile", "--norc", "-c", text]);
+    expect(result.exitCode).toBe(0);
+    return result.stdout.toString();
+  }
+
+  test("refuses changes in assignments, compound elements and parameter expansions", async () => {
+    const programs = [
+      'declare -A a; a[ badge ]=ok; echo "${a[" badge "]}"',
+      'declare -A a=([local-base]=ok); echo "${a["local-base"]}"',
+      'readkey() { echo "${a[x-y]}"; }; declare -A a=(["x-y"]=ok); readkey',
+      'declare -A a=(["x-y"]=ok); echo "${unused:-${a[x-y]}}"',
+      'declare -A a; (( a[x-y] = 4 )); [[ ${a["x-y"]} = 4 ]] && echo ok',
+      'declare -A a=([key]=ok); echo "${a[${a[ x-y ]:-key}]}"',
+    ];
+    for (const program of programs) {
+      const text = "# clé\n" + program + "\n";
+      expect(runBash(text)).toBe("ok\n");
+      await expect(shellBackend.format(text, file)).rejects.toThrow(
+        "line 2: formatting would change a shell array subscript",
+      );
+    }
+  });
+
+  test("retains quoted associative keys while formatting the surrounding commands", async () => {
+    const text = 'declare -A a=(["x-y"]=ok);printf "%s" "${a["x-y"]}"\n';
+    const formatted = await shellBackend.format(text, file);
+    expect(formatted).not.toBe(text);
+    expect(runBash(text)).toBe("ok");
+    expect(runBash(formatted)).toBe("ok");
+    expect(await shellBackend.format(formatted, file)).toBe(formatted);
+  });
+
+  test("a changed subscript blocks writes to every file", () => {
+    const root = makeRepository({
+      "doc.json": '{"a":1}\n',
+      "run.bash": 'declare -A a=([x-y]=v); echo "${!a[@]}"\n',
+    });
+    const before = snapshot(root);
+    const run = runFormatter(root, ["write"]);
+    expect(run.exitCode).toBe(2);
+    expect(run.stdout).toContain(
+      "formatting would change a shell array subscript",
+    );
+    expect(snapshot(root)).toEqual(before);
   });
 });

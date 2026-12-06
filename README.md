@@ -129,7 +129,7 @@ A repository enables the shared commands in three steps.
        "format:check": "formatter check"
      },
      "devDependencies": {
-       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.2.0"
+       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.2.1"
      }
    }
    ```
@@ -212,7 +212,7 @@ The exit status is what the work decided. A report that cannot be printed does n
 2. `ignored`: matched by `.formatterignore` at the top of the repository. The file counts only when git tracks it; one that stands there untracked stops the command.
 3. `tool-written`: the file's name is one of `bun.lock`, `bun.lockb`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`, `flake.lock` or `lake-manifest.json`.
 4. `binary`: a zero byte within the first 8,000 bytes, or bytes that are not valid UTF-8.
-5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. Typify takes `.typify`. When explicitly selected, the project’s Racket printer takes `.rkt` files.
+5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. The formatter also refuses a change to the bytes of a Bash array subscript. Bash can use spaces and punctuation as part of an associative key. Quote these keys, for example `["local-base"]`. For an indexed array, an expression such as `[i + 1]` already has the printer’s arithmetic spacing. Typify takes `.typify`. When explicitly selected, the project’s Racket printer takes `.rkt` files.
 6. `unformatted`: every other file.
 
 **The report.** One line for each class that has files, with its count. Under `unformatted`, one line per extension (`(none)` for a name without a dot). Then `would change` (or `changed` after a successful `write`) with its count and the paths. Then, if a tool failed, `failed` with each path, the tool and the first line of its message. Paths are written from the top of the repository and sorted by their bytes. A path or an extension that holds a line break or another control character is printed in double quotes, as JSON would write it.
