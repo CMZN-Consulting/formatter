@@ -243,4 +243,7 @@ When the files cannot be listed or read safely, the command prints the reason on
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+Formatter is distributed under the [MIT license](LICENSE). Bun installs Prettier,
+sh-syntax, and Ruff WASM as separate packages, each with its own license and
+upstream notices. The Typify backend invokes a separately installed Typify
+executable. Its binary distribution includes its runtime notices.
