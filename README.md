@@ -135,7 +135,7 @@ A repository enables the shared commands in three steps.
    }
    ```
 
-   The package is not published to a registry. A repository names this git repository and a tag or commit, so every machine runs the same tools at the same versions. Tag `v0.2.1` predates `--profile website`, `profiles/website.json`, and native Zig 0.17.0 formatting; pin commit `105f326c178c95f404499c6cb2be28020bc600b2` (or a later tag once cut) to use those features.
+   The package is not published to a registry. A repository names this git repository and a tag or commit, so every machine runs the same tools at the same versions. Tag `v0.2.1` predates `--profile website`, `profiles/website.json`, and native Zig 0.17.0 formatting; pin commit `105f326c178c95f404499c6cb2be28020bc600b2` (or a later tag once cut) to use those features. Under tag `v0.2.1`, `.zig` and `.zon` files fall into class `unformatted` and `formatter check` exits `0` without formatting them; `package.json` (and the `--json` `version` field) still reports `"0.2.1"` at `105f326c` until a newer tag is cut.
 
 2. A `.formatterignore` at the top of the repository, naming the files that must keep their bytes, such as fixtures whose digests are recorded and generated files. It is written like a `.gitignore`, and git itself reads it, so a line means exactly what it would mean there:
 
