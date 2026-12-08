@@ -277,7 +277,7 @@ When the files cannot be listed or read safely, the command prints the reason on
 - `write` would change a file that it is not allowed to write;
 - `write` finds, just before it writes, that a file it would change no longer holds the bytes that were formatted, because someone edited it since. Nothing is written, and the message names that file.
 
-## Licence
+## License
 
 Formatter is distributed under the [MIT license](LICENSE). Bun installs Prettier,
 sh-syntax, and Ruff WASM as separate packages, each with its own license and
