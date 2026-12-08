@@ -130,12 +130,12 @@ A repository enables the shared commands in three steps.
        "format:check": "formatter check"
      },
      "devDependencies": {
-       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.2.1"
+       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#105f326c178c95f404499c6cb2be28020bc600b2"
      }
    }
    ```
 
-   The package is not published to a registry. A repository names this git repository and a tag, so every machine runs the same tools at the same versions.
+   The package is not published to a registry. A repository names this git repository and a tag or commit, so every machine runs the same tools at the same versions. Tag `v0.2.1` predates `--profile website`, `profiles/website.json`, and native Zig 0.17.0 formatting; pin commit `105f326c178c95f404499c6cb2be28020bc600b2` (or a later tag once cut) to use those features.
 
 2. A `.formatterignore` at the top of the repository, naming the files that must keep their bytes, such as fixtures whose digests are recorded and generated files. It is written like a `.gitignore`, and git itself reads it, so a line means exactly what it would mean there:
 
