@@ -222,9 +222,11 @@ The option selects a trusted, tracked Racket module in that repository. The modu
 ## Reference
 
 ```text
-formatter check [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
-formatter write [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+formatter check [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+formatter write [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
 ```
+
+`--profile website` cannot be combined with `--racket-printer` or `--typify-program` (doing so prints usage and exits 2). When selected, it replaces the built-in backends with the single `prettier-website` backend (using the site's tracked, unignored `src/App.css`), so files not claimed by Prettier land in `unformatted` (or `binary`).
 
 It needs [Bun](https://bun.sh), git and a POSIX `sh`. The command is a small shell file, `bin/formatter`, that finds its own place through any links and then replaces itself, by `exec`, with one Bun process that is started with `--no-env-file` and an empty configuration file. No code of the formatter runs in a process that read the repository's `bunfig.toml`, so the repository's own Bun settings change nothing. The same files give the same report and the same bytes on Linux, where this was measured; other platforms are not measured yet.
 
