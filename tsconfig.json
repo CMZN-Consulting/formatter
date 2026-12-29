@@ -14,7 +14,7 @@
     "erasableSyntaxOnly": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
-    // Type Checking (beyond TS 7 strict defaults)
+    // Strict Type Checking
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "exactOptionalPropertyTypes": true,
