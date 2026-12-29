@@ -70,11 +70,11 @@ Each built-in backend uses its tool’s default style.
 
 | Files                                                                  | Tool                                                      |
 | ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| Markdown, JSON, YAML, JavaScript, TypeScript, CSS, HTML and the others | [Prettier](https://prettier.io) 3.10.1                    |
-| Python (`.py`)                                                         | [Ruff](https://docs.astral.sh/ruff/) 0.17.6               |
+| Markdown, JSON, YAML, JavaScript, TypeScript, CSS, HTML and the others | [Prettier](https://prettier.io) 3.10.3                    |
+| Python (`.py`)                                                         | [Ruff](https://docs.astral.sh/ruff/) 0.17.8               |
 | Shell scripts (`.sh`, `.bash` and extensionless sh or bash scripts)    | [sh-syntax](https://github.com/un-ts/sh-syntax) 0.8.7     |
 | Typify declarations and programs (`.typify`)                           | [Typify](https://github.com/CMZN-Consulting/typify) 1.0.1 |
-| Zig source (`.zig`) and Zig Object Notation (`.zon`)                   | Zig 0.17.0 (`zig fmt`)                                    |
+| Zig source (`.zig`) and Zig Object Notation (`.zon`)                   | Zig 0.17.1 (`zig fmt`)                                    |
 
 Settings files in your repository, such as a `.prettierrc`, an `.editorconfig` or a `ruff.toml`, change nothing. One style for every repository is the point.
 
@@ -126,16 +126,16 @@ A repository enables the shared commands in three steps.
    {
      "private": true,
      "scripts": {
-       "format": "formatter write",
-       "format:check": "formatter check"
+       "format:check": "formatter check",
+       "format": "formatter write"
      },
      "devDependencies": {
-       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#105f326c178c95f404499c6cb2be28020bc600b2"
+       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#e05b59787be3484e4be490815532b464a458c6b6"
      }
    }
    ```
 
-   The package is not published to a registry. A repository names this git repository and a tag or commit, so every machine runs the same tools at the same versions. Tag `v0.2.1` predates `--profile website`, `profiles/website.json`, and native Zig 0.17.0 formatting; pin commit `105f326c178c95f404499c6cb2be28020bc600b2` (or a later tag once cut) to use those features. Under tag `v0.2.1`, `.zig` and `.zon` files fall into class `unformatted` and do not make `formatter check` fail; `package.json` (and the `--json` `version` field) still reports `"0.2.1"` at `105f326c`.
+   Bun installs the formatter directly from GitHub. The example pins the revision with Zig 0.17.1 and the website dependencies documented below. Check the commit when upgrading. Tag `v0.2.1` predates Zig and website support, and commit `105f326c` still reports version `0.2.1` while requiring Zig 0.17.0 for Zig files.
 
 2. A `.formatterignore` at the top of the repository, naming the files that must keep their bytes, such as fixtures whose digests are recorded and generated files. It is written like a `.gitignore`, and git itself reads it, so a line means exactly what it would mean there:
 
@@ -153,6 +153,20 @@ A repository enables the shared commands in three steps.
 
 The adoption commit replaces the previous entry points and includes any formatting changes.
 
+## Check the formatter itself
+
+Use Bun 1.5.0 and put Zig 0.17.1 on `PATH`. From the formatter checkout, run
+
+```sh
+bun install --frozen-lockfile
+(cd test/fixtures/website && bun install --frozen-lockfile)
+bun check --no-script --force -p tsconfig.json
+bun test
+bun run format:check
+```
+
+The native type check covers both `src/**/*.ts` and `test/**/*.ts`. The second install enables the website tests. See [Formatting Typify](#formatting-typify) for the optional native Typify test.
+
 ## Website profile
 
 Sites that use Solid and Tailwind can select the shared website style for their
@@ -163,7 +177,7 @@ formatter check --profile website src
 formatter write --profile website src
 ```
 
-Install Prettier 3.10.2, `@trivago/prettier-plugin-sort-imports` 6.0.3 and
+Install Prettier 3.10.3, `@trivago/prettier-plugin-sort-imports` 7.0.0 and
 `prettier-plugin-tailwindcss` 0.8.1 as exact development dependencies of the
 site. The site owns these three packages, their lockfile entries and their
 upstream license notices. A normal installation of the shared formatter
@@ -172,9 +186,10 @@ requires none of the website plugins.
 The profile uses single quotes, a width of 100 columns, semicolons and
 trailing commas. It orders Solid imports, Solid ecosystem imports, other
 packages and relative imports, sorts named specifiers, then orders Tailwind
-classes using the site's tracked `src/App.css`. The two plugin paths and
-their order are fixed. The profile reads its stylesheet from the repository
-root even when invoked in a subdirectory. Repository Prettier configuration
+classes using the site's tracked `src/App.css`. Side-effect imports such as
+`import './reset.css'` stay in place so stylesheets keep their load order.
+The two plugin paths and their order are fixed. The profile reads its
+stylesheet from the repository root even when invoked in a subdirectory. Repository Prettier configuration
 does not participate. Use this profile on sites whose installed dependencies
 and Tailwind stylesheet you trust.
 
@@ -248,7 +263,7 @@ The exit status is what the work decided. A report that cannot be printed does n
 2. `ignored`: matched by `.formatterignore` at the top of the repository. The file counts only when git tracks it; one that stands there untracked stops the command.
 3. `tool-written`: the file's name is one of `bun.lock`, `bun.lockb`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml`, `uv.lock`, `Cargo.lock`, `flake.lock` or `lake-manifest.json`.
 4. `binary`: except in Zig or ZON source handled by its native byte reader, a zero byte within the first 8,000 bytes, or bytes that are not valid UTF-8.
-5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. The formatter also refuses a change to the bytes of a Bash array subscript. Bash can use spaces and punctuation as part of an associative key. Quote these keys, for example `["local-base"]`. For an indexed array, an expression such as `[i + 1]` already has the printer’s arithmetic spacing. Typify takes `.typify`. Zig takes `.zig` and `.zon`. Put Zig 0.17.0 on `PATH` for repositories containing these files. Its native formatter receives the original bytes on standard input, with `--zon` for ZON files. When explicitly selected, the project’s Racket printer takes `.rkt` files.
+5. `formatted`: the first tool that takes the name formats it. Prettier takes every name for which it knows a parser; for a name without a dot it also reads the first line, so a script that starts with `#!/usr/bin/env node` is formatted as JavaScript. Ruff takes `.py`; a `.pyi` stub is left unformatted, because the version of Ruff used here cannot lay out a stub. sh-syntax takes `.sh`, `.bash`, and extensionless files whose shebang invokes sh or bash directly from `/bin` or `/usr/bin` or through `/usr/bin/env`; a script that holds a carriage return byte fails, because sh-syntax would read that byte as a blank where bash reads it as part of a word. The formatter also refuses a change to the bytes of a Bash array subscript. Bash can use spaces and punctuation as part of an associative key. Quote these keys, for example `["local-base"]`. For an indexed array, an expression such as `[i + 1]` already has the printer’s arithmetic spacing. Typify takes `.typify`. Zig takes `.zig` and `.zon`. Put Zig 0.17.1 on `PATH` for repositories containing these files. Its native formatter receives the original bytes on standard input, with `--zon` for ZON files. When explicitly selected, the project’s Racket printer takes `.rkt` files.
 6. `unformatted`: every other file.
 
 **The report.** One line for each class that has files, with its count. Under `unformatted`, one line per extension (`(none)` for a name without a dot). Then `would change` (or `changed` after a successful `write`) with its count and the paths. Then, if a tool failed, `failed` with each path, the tool and the first line of its message. Paths are written from the top of the repository and sorted by their bytes. A path or an extension that holds a line break or another control character is printed in double quotes, as JSON would write it.
