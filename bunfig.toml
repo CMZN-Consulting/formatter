@@ -1,0 +1,4 @@
+# Repo-wide Bun config. Bun reads the nearest bunfig.toml and does not merge it with a parent.
+
+# No anonymous crash reports.
+telemetry = false
