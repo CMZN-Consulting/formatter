@@ -6,7 +6,9 @@ updates:
     schedule:
       interval: "daily"
   - package-ecosystem: "bun"
-    directory: "/"
+    directories:
+      - "/"
+      - "/test/fixtures/website"
     target-branch: "main"
     schedule:
       interval: "daily"
