@@ -130,12 +130,12 @@ A repository enables the shared commands in three steps.
        "format:check": "formatter check"
      },
      "devDependencies": {
-       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#v0.2.1"
+       "@cmzn-consulting/formatter": "github:CMZN-Consulting/formatter#105f326c178c95f404499c6cb2be28020bc600b2"
      }
    }
    ```
 
-   The package is not published to a registry. A repository names this git repository and a tag, so every machine runs the same tools at the same versions.
+   The package is not published to a registry. A repository names this git repository and a tag or commit, so every machine runs the same tools at the same versions. Tag `v0.2.1` predates `--profile website`, `profiles/website.json`, and native Zig 0.17.0 formatting; pin commit `105f326c178c95f404499c6cb2be28020bc600b2` (or a later tag once cut) to use those features. Under tag `v0.2.1`, `.zig` and `.zon` files fall into class `unformatted` and do not make `formatter check` fail; `package.json` (and the `--json` `version` field) still reports `"0.2.1"` at `105f326c`.
 
 2. A `.formatterignore` at the top of the repository, naming the files that must keep their bytes, such as fixtures whose digests are recorded and generated files. It is written like a `.gitignore`, and git itself reads it, so a line means exactly what it would mean there:
 
@@ -222,9 +222,11 @@ The option selects a trusted, tracked Racket module in that repository. The modu
 ## Reference
 
 ```text
-formatter check [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
-formatter write [--json] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+formatter check [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
+formatter write [--json] [--profile website] [--racket-printer MODULE] [--typify-program DECLARATIONS LANGUAGE PROGRAM]... [PATH ...]
 ```
+
+`--profile website` cannot be combined with `--racket-printer` or `--typify-program` (doing so prints usage and exits 2). When selected, it replaces the built-in backends with the single `prettier-website` backend (using the site's tracked, unignored `src/App.css`), so among files that reach the formatting step (after `link`, `ignored`, and `tool-written` are classified), those not claimed by the site's Prettier land in `unformatted` (or `binary`).
 
 It needs [Bun](https://bun.sh), git and a POSIX `sh`. The command is a small shell file, `bin/formatter`, that finds its own place through any links and then replaces itself, by `exec`, with one Bun process that is started with `--no-env-file` and an empty configuration file. No code of the formatter runs in a process that read the repository's `bunfig.toml`, so the repository's own Bun settings change nothing. The same files give the same report and the same bytes on Linux, where this was measured; other platforms are not measured yet.
 
@@ -275,7 +277,7 @@ When the files cannot be listed or read safely, the command prints the reason on
 - `write` would change a file that it is not allowed to write;
 - `write` finds, just before it writes, that a file it would change no longer holds the bytes that were formatted, because someone edited it since. Nothing is written, and the message names that file.
 
-## Licence
+## License
 
 Formatter is distributed under the [MIT license](LICENSE). Bun installs Prettier,
 sh-syntax, and Ruff WASM as separate packages, each with its own license and
