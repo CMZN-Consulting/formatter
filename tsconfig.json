@@ -1,26 +1,32 @@
 {
   "compilerOptions": {
-    // Environment setup
-    "lib": ["ESNext"],
+    // Language and Environment
     "target": "ESNext",
-    "module": "Preserve",
+    "lib": ["ESNext"],
     "moduleDetection": "force",
+    // Modules
+    "module": "Preserve",
     "types": ["bun"],
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
+    // Emit
     "noEmit": true,
-    // Best practices
-    "skipLibCheck": true,
+    // Interop Constraints
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // Type Checking (beyond TS 7 strict defaults)
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    "exactOptionalPropertyTypes": true,
     "noFallthroughCasesInSwitch": true,
-    "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
-    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noPropertyAccessFromIndexSignature": true,
-    "allowUnreachableCode": false,
-    "allowUnusedLabels": false
+    // Completeness
+    "skipLibCheck": true
   },
   "include": ["src/**/*.ts", "test/**/*.ts"]
 }
