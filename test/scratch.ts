@@ -106,6 +106,11 @@ export function runCommand(
     stdout: "pipe",
     stderr: "pipe",
   });
+  if (result.exitCode === null) {
+    throw new Error(
+      `${command[0]} terminated by ${result.signalCode ?? "an unknown signal"}`,
+    );
+  }
   return {
     exitCode: result.exitCode,
     stdout: result.stdout.toString(),

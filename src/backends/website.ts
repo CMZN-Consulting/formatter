@@ -7,7 +7,7 @@ import style from "../../profiles/website.json" with { type: "json" };
 
 export const websiteStylesheet = style.tailwindStylesheet;
 
-const prettierVersion = "3.10.2";
+const prettierVersion = "3.10.3";
 const importSorter = "@trivago/prettier-plugin-sort-imports";
 const tailwindSorter = "prettier-plugin-tailwindcss";
 
@@ -37,7 +37,7 @@ export function websiteBackend(root: string, stylesheet: string): Backend {
     sitePackage("prettier", prettierVersion),
   ) as typeof Prettier;
   const pluginVersions: Record<string, string> = {
-    [importSorter]: "6.0.3",
+    [importSorter]: "7.0.0",
     [tailwindSorter]: "0.8.1",
   };
   const plugins = style.plugins.map((name) => {

@@ -14,9 +14,9 @@
     "format": "bin/formatter write"
   },
   "dependencies": {
-    "@astral-sh/ruff-wasm-nodejs": "^0",
-    "prettier": "^3",
-    "sh-syntax": "^0"
+    "@astral-sh/ruff-wasm-nodejs": "0.17.8",
+    "prettier": "3.10.3",
+    "sh-syntax": "0.8.7"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

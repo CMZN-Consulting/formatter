@@ -6,12 +6,16 @@ import { makeRepository, read, runCommand, runFormatter } from "./scratch.ts";
 const tools = join(import.meta.dir, "fixtures/website/node_modules");
 const profile = ["--profile", "website"];
 const source = [
+  "import './reset.css';",
+  "import './app.css';",
   "import { zebra, alpha } from './local';",
   "import { render } from 'solid-js/web';",
   "import { createSignal } from 'solid-js';",
   'export const Card = <div class="p-4 bg-workplace-probe flex mx-2" />;',
 ].join("\n");
 const expected = [
+  "import './reset.css';",
+  "import './app.css';",
   "import { createSignal } from 'solid-js';",
   "import { render } from 'solid-js/web';",
   "import { alpha, zebra } from './local';",
@@ -35,7 +39,7 @@ test("ordinary mode needs no website dependencies and the profile fails cleanly 
   expect(runFormatter(root, ["check", "src/deep"]).exitCode).toBe(1);
   const missing = runFormatter(root, ["write", ...profile, "src"]);
   expect(missing.exitCode).toBe(2);
-  expect(missing.stderr).toContain("prettier@3.10.2");
+  expect(missing.stderr).toContain("prettier@3.10.3");
   expect(read(root, "src/deep/probe.tsx")).toBe(source);
 });
 

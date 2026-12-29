@@ -1,6 +1,6 @@
 import type { ByteBackend } from "../backend.ts";
 
-const version = "0.17.0";
+const version = "0.17.1";
 let verified: string | undefined;
 
 function invoke(

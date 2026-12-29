@@ -2,9 +2,9 @@
   "name": "formatter-website-fixture",
   "private": true,
   "dependencies": {
-    "@trivago/prettier-plugin-sort-imports": "^7",
-    "prettier": "^3",
-    "prettier-plugin-tailwindcss": "^0",
-    "tailwindcss": "^4"
+    "@trivago/prettier-plugin-sort-imports": "7.0.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "tailwindcss": "4.3.5"
   }
 }

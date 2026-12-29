@@ -18,16 +18,17 @@ jobs:
         with:
           bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck #(marked for inspection!)
+      - name: Type-check source and tests
+        run: bun --no-env-file check --no-script --force -p tsconfig.json
       - name: Install pinned website profile fixtures
         working-directory: test/fixtures/website
         run: bun install --frozen-lockfile
       - name: Install Zig for native source-formatting tests
         working-directory: ${{ runner.temp }}
         run: |
-          curl -fsSLo zig.tar.xz https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz
-          echo "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026  zig.tar.xz" | sha256sum --check --strict
+          curl -fsSLo zig.tar.xz https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz
+          echo "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a  zig.tar.xz" | sha256sum --check --strict
           tar -xJf zig.tar.xz
-          echo "$RUNNER_TEMP/zig-x86_64-linux-0.17.0" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-0.17.1" >> "$GITHUB_PATH"
       - run: bun test
       - run: bun run format:check

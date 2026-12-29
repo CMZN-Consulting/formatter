@@ -1,10 +1,10 @@
 Shopping list
 =============
 
-- apples
-- pears
+* apples
+* pears
 
-| item   | count |
-| ------ | ----- |
-| apples | 3     |
-| pears  | 12    |
+| item | count |
+|---|---|
+| apples | 3 |
+| pears | 12 |

@@ -35,7 +35,7 @@ nativeTest(
     expect(expected.exitCode).toBe(0);
     const check = runFormatter(working, ["check", "--json", "src"]);
     expect(check.exitCode).toBe(1);
-    expect(JSON.parse(check.stdout).backends.zig).toBe("0.17.0");
+    expect(JSON.parse(check.stdout).backends.zig).toBe("0.17.1");
     expect(runFormatter(working, ["write", "src"]).exitCode).toBe(0);
     for (const path of Object.keys(sources)) {
       expect(readFileSync(join(working, path))).toEqual(
@@ -75,7 +75,7 @@ test("Zig is required only for Zig source and the pinned version is enforced", (
   const fake = join(bin, "zig");
   writeFileSync(
     fake,
-    "#!/bin/sh\n[ \"$1\" = version ] || exit 99\nprintf '0.17.1\\n'\n",
+    "#!/bin/sh\n[ \"$1\" = version ] || exit 99\nprintf '0.17.0\\n'\n",
   );
   chmodSync(fake, 0o755);
   const env = {
@@ -85,7 +85,7 @@ test("Zig is required only for Zig source and the pinned version is enforced", (
   const result = runFormatter(root, ["write", "--json", "source.zig"], env);
   expect(result.exitCode).toBe(2);
   expect(JSON.parse(result.stdout).failed[0].message).toContain(
-    "expected Zig 0.17.0, got 0.17.1",
+    "expected Zig 0.17.1, got 0.17.0",
   );
   expect(read(root, "source.zig")).toBe("const a=1;");
 });

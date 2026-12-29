@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   makeRepository,
   read,
+  runCommand,
   runFormatter,
   scratchDirectory,
   snapshot,
@@ -25,6 +26,12 @@ const tidy = {
   "src/data.json": '{ "a": 1, "b": [1, 2] }\n',
   "notes.sample": "kept  as   it is\n",
 };
+
+test("a signal cannot stand in for a formatter exit code", () => {
+  expect(() =>
+    runCommand(["sh", "-c", 'kill -TERM "$$"'], scratchDirectory(), []),
+  ).toThrow("sh terminated by SIGTERM");
+});
 
 describe("the exits 0, 1 and 2", () => {
   test("check exits 1 when a file would change, and changes no byte", () => {
