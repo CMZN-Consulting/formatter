@@ -1,9 +1,10 @@
 {
   "name": "@cmzn-consulting/formatter",
   "version": "0.3.0",
-  "private": true,
+  "repository": "github:CMZN-Consulting/formatter",
   "description": "One formatter for every repository: a fixed set of tools at their defaults.",
   "license": "MIT",
+  "private": true,
   "type": "module",
   "bin": {
     "formatter": "bin/formatter"
