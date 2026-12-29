@@ -1,6 +1,6 @@
 {
   "name": "@cmzn-consulting/formatter",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
   "description": "One formatter for every repository: a fixed set of tools at their defaults.",
   "license": "MIT",
@@ -15,12 +15,12 @@
     "format:check": "bin/formatter check"
   },
   "dependencies": {
-    "@astral-sh/ruff-wasm-nodejs": "0.17.6",
-    "prettier": "3.10.1",
-    "sh-syntax": "0.8.7"
+    "@astral-sh/ruff-wasm-nodejs": "^0",
+    "prettier": "^3",
+    "sh-syntax": "^0"
   },
   "devDependencies": {
-    "@types/bun": "1.4.5",
-    "typescript": "7.0.2"
+    "@types/bun": "1.5.0",
+    "typescript": "^7"
   }
 }

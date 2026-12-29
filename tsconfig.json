@@ -1,13 +1,16 @@
 {
   "compilerOptions": {
+    // Environment setup
+    "lib": ["ESNext"],
     "target": "ESNext",
     "module": "Preserve",
-    "moduleResolution": "bundler",
-    "noEmit": true,
-    "strict": true,
-    "allowImportingTsExtensions": true,
-    "skipLibCheck": true,
+    "moduleDetection": "force",
     "types": ["bun"],
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    // Best practices
+    "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
