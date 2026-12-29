@@ -18,7 +18,7 @@ jobs:
         with:
           bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
-      - run: bun run typecheck
+      - run: bun run typecheck #(marked for inspection!)
       - name: Install pinned website profile fixtures
         working-directory: test/fixtures/website
         run: bun install --frozen-lockfile

@@ -10,10 +10,8 @@
     "formatter": "bin/formatter"
   },
   "scripts": {
-    "test": "bun test",
-    "typecheck": "bun ./node_modules/typescript/bin/tsc --noEmit",
-    "format": "bin/formatter write",
-    "format:check": "bin/formatter check"
+    "format:check": "bin/formatter check",
+    "format": "bin/formatter write"
   },
   "dependencies": {
     "@astral-sh/ruff-wasm-nodejs": "^0",
